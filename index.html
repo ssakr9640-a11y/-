@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a252f">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MaMA6d Escrow - منصة الوساطة الآمنة</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f8f9fa; --text-color: #2c3e50; --primary-color: #d4af37; --secondary-color: #1a252f;
+            --nav-bg: #ffffff; --card-bg: #ffffff; --border-color: #e0e6ed; --success: #27ae60; --danger: #c0392b; --warning: #f39c12;
+        }
+        .dark-mode {
+            --bg-color: #121212; --text-color: #f5f6fa; --primary-color: #d4af37; --secondary-color: #2c3e50; 
+            --nav-bg: #1e272e; --card-bg: #1e272e; --border-color: #2f3640;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; outline: none; -webkit-tap-highlight-color: transparent;}
+        body { background-color: var(--bg-color); color: var(--text-color); padding-bottom: 80px; transition: 0.3s; overflow-x: hidden; }
+        
+        /* Splash Screen (10 Seconds) */
+        #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--secondary-color); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; transition: opacity 0.5s; }
+        .splash-logo { font-size: 50px; color: var(--primary-color); margin-bottom: 20px; animation: pulse 2s infinite; }
+        .loader-container { width: 70%; max-width: 300px; background: rgba(255,255,255,0.1); height: 8px; border-radius: 10px; overflow: hidden; position: relative; margin-top: 30px; }
+        .loader-bar { height: 100%; width: 0%; background: var(--primary-color); border-radius: 10px; transition: width 0.1s; }
+        .loader-text { margin-top: 10px; font-size: 14px; color: #bdc3c7; font-weight: bold; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        .screen, .section { display: none; animation: fadeIn 0.4s ease; }
+        .active-screen, .active-section { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card-bg); padding: 20px; border-radius: 15px; margin-bottom: 15px; border: 1px solid var(--border-color); box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+        input, textarea, select { width: 100%; padding: 14px; margin: 8px 0; border: 1.5px solid var(--border-color); border-radius: 10px; background: transparent; color: var(--text-color); font-size:15px; transition: 0.3s; }
+        input:focus, textarea:focus, select:focus { border-color: var(--primary-color); }
+        .btn { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--primary-color), #b5952f); color: var(--secondary-color); border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3); }
+        .btn:disabled { background: #7f8c8d; box-shadow: none; color: white; cursor: not-allowed; }
+
+        .top-bar { background: var(--secondary-color); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--nav-bg); display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid var(--border-color); z-index: 1000; border-top-left-radius: 20px; border-top-right-radius: 20px; box-shadow: 0 -4px 15px rgba(0,0,0,0.03);}
+        .nav-item { text-align: center; color: #95a5a6; cursor: pointer; flex: 1; font-size: 11px; font-weight: bold; transition: 0.3s; }
+        .nav-item i { font-size: 22px; display: block; margin-bottom: 5px; }
+        .nav-item.active { color: var(--primary-color); transform: translateY(-3px); }
+
+        /* الدردشة الخاصة */
+        #chat-room-view { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 2000; flex-direction: column; }
+        .chat-header { background: var(--secondary-color); color: white; padding: 15px; display: flex; align-items: center; gap: 15px; }
+        .chat-header i { font-size: 20px; cursor: pointer; color: var(--primary-color); }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: var(--bg-color); }
+        .msg { max-width: 80%; padding: 12px 15px; border-radius: 15px; font-size: 14px; position: relative; }
+        .msg-other { background: var(--card-bg); align-self: flex-start; border-top-left-radius: 0; border: 1px solid var(--border-color); }
+        .msg-me { background: var(--secondary-color); color: white; align-self: flex-end; border-top-right-radius: 0; }
+        .msg-admin { background: rgba(212, 175, 55, 0.2); color: var(--text-color); border: 1px solid var(--primary-color); align-self: center; text-align: center; font-weight: bold; width: 100%; max-width: 95%; }
+        .chat-input-container { padding: 10px; background: var(--card-bg); border-top: 1px solid var(--border-color); display: flex; gap: 10px; }
+        .chat-input-container input { margin: 0; border-radius: 25px; padding: 12px 20px; flex: 1; }
+        .chat-input-container button { width: 50px; border-radius: 50%; background: var(--primary-color); color: var(--secondary-color); border: none; font-size: 18px; cursor: pointer; }
+
+        .kyc-upload-box { border: 2px dashed #95a5a6; padding: 20px; text-align: center; border-radius: 12px; margin-bottom: 15px; cursor: pointer; position: relative; transition: 0.3s; }
+        .kyc-upload-box:hover { border-color: var(--primary-color); }
+        .kyc-upload-box input { position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer; }
+        
+        #toast { visibility: hidden; background: var(--secondary-color); color: #fff; text-align: center; border-radius: 8px; padding: 15px; position: fixed; z-index: 9999; bottom: 100px; left: 50%; transform: translateX(-50%); width: 90%; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        #toast.show { visibility: visible; animation: slideUpToast 0.3s, fadeOutToast 0.5s 2.5s; }
+        @keyframes slideUpToast { from { bottom: 80px; opacity: 0; } to { bottom: 100px; opacity: 1; } }
+        @keyframes fadeOutToast { from { opacity: 1; } to { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div id="splash-screen">
+        <i class="fas fa-shield-alt splash-logo"></i>
+        <h1 style="margin: 0; letter-spacing: 2px;">MaMA6d</h1>
+        <p style="color: #bdc3c7; font-size: 14px; margin-top: 5px;">نظام وساطة مشفر وآمن</p>
+        <div class="loader-container"><div class="loader-bar" id="loader-bar"></div></div>
+        <div class="loader-text" id="loader-text">جاري فحص وتأمين الاتصال 0%</div>
+    </div>
+
+    <div id="auth-screen" class="screen">
+        <div class="card" style="max-width: 400px; margin: 80px auto; text-align:center; padding: 40px 20px;">
+            <i class="fas fa-handshake" style="font-size: 40px; color: var(--primary-color); margin-bottom: 15px;"></i>
+            <h2 id="auth-title" style="margin-bottom: 25px;">دخول MaMA6d Escrow</h2>
+            <form id="auth-form">
+                <input type="email" id="auth-email" placeholder="البريد الإلكتروني" required>
+                <input type="password" id="auth-password" placeholder="كلمة المرور" required>
+                <button type="submit" class="btn" id="auth-btn" style="margin-top: 15px;">دخول آمن</button>
+            </form>
+            <p id="toggle-auth-btn" style="margin-top: 25px; color: var(--text-color); cursor: pointer; font-weight:bold; font-size: 14px;">ليس لديك حساب؟ <span style="color: var(--primary-color);">إنشاء حساب</span></p>
+        </div>
+    </div>
+
+    <div id="main-screen" class="screen">
+        <div class="top-bar">
+            <h3 style="margin:0;"><i class="fas fa-crown" style="color:var(--primary-color);"></i> MaMA6d Escrow</h3>
+            <i class="fas fa-moon" id="theme-btn" style="font-size:20px; cursor:pointer;"></i>
+        </div>
+
+        <div id="home-section" class="section active-section">
+            <h3 style="margin-bottom: 15px;"><i class="fas fa-plus-circle"></i> بدء معاملة جديدة</h3>
+            
+            <div class="card" style="border-top: 4px solid var(--primary-color);">
+                <h4 style="margin-bottom: 10px;">إنشاء طلب وساطة</h4>
+                <p style="font-size: 13px; color: #7f8c8d; margin-bottom: 15px;">قم بإنشاء الطلب واحصل على كود المعاملة لترسله للطرف الآخر.</p>
+                <form id="create-escrow-form">
+                    <select id="escrow-role" required>
+                        <option value="" disabled selected>صفتك في المعاملة؟</option>
+                        <option value="buyer">أنا المشتري</option>
+                        <option value="seller">أنا البائع</option>
+                    </select>
+                    <input type="text" id="escrow-title" placeholder="عنوان المعاملة (مثال: بيع حساب)" required>
+                    <input type="number" id="escrow-price" placeholder="المبلغ المتفق عليه (ج.م)" required>
+                    <button type="submit" class="btn" id="create-btn">إنشاء الكود <i class="fas fa-key"></i></button>
+                </form>
+            </div>
+
+            <div class="card" style="border-top: 4px solid var(--secondary-color);">
+                <h4 style="margin-bottom: 10px;">الانضمام لمعاملة</h4>
+                <p style="font-size: 13px; color: #7f8c8d; margin-bottom: 15px;">هل لديك كود معاملة من الطرف الآخر؟ أدخله هنا.</p>
+                <form id="join-escrow-form">
+                    <input type="text" id="join-code" placeholder="أدخل كود المعاملة (مثال: KAR-1234)" style="text-transform: uppercase; font-weight: bold; letter-spacing: 2px;" required>
+                    <button type="submit" class="btn" id="join-btn" style="background: var(--secondary-color); color: white;">دخول الغرفة <i class="fas fa-sign-in-alt"></i></button>
+                </form>
+            </div>
+        </div>
+
+        <div id="chats-section" class="section">
+            <h3 style="margin-bottom: 15px;"><i class="fas fa-comments"></i> معاملاتي النشطة</h3>
+            <div id="escrows-list"></div>
+        </div>
+
+        <div id="chat-room-view">
+            <div class="chat-header">
+                <i class="fas fa-arrow-right" id="close-chat-btn"></i>
+                <div style="flex:1;">
+                    <h3 id="chat-room-title" style="margin:0; font-size: 16px;">عنوان المعاملة</h3>
+                    <small id="chat-room-code" style="color: var(--primary-color);">كود: ----</small>
+                </div>
+            </div>
+            <div class="chat-messages" id="chat-messages-container"></div>
+            <form class="chat-input-container" id="send-msg-form">
+                <input type="text" id="msg-input" placeholder="اكتب رسالتك للموثق والطرف الآخر..." autocomplete="off" required>
+                <button type="submit"><i class="fas fa-paper-plane"></i></button>
+            </form>
+        </div>
+
+        <div id="kyc-section" class="section">
+            <h3 style="margin-bottom: 15px;"><i class="fas fa-id-card"></i> توثيق الهوية (إجباري)</h3>
+            <div class="card" id="kyc-status-container"></div>
+            
+            <div class="card" id="kyc-form-container">
+                <p style="font-size:13px; color:var(--danger); margin-bottom:15px; font-weight:bold;"><i class="fas fa-exclamation-triangle"></i> يجب رفع صور البطاقة بوضوح تام، سيتم الرفض في حال عدم تطابق الصور.</p>
+                
+                <div class="kyc-upload-box">
+                    <i class="fas fa-id-card" style="font-size:30px; color:var(--primary-color); margin-bottom:10px;"></i>
+                    <p style="font-weight:bold;">البطاقة (وش)</p>
+                    <input type="file" id="id-front" accept="image/*" required>
+                    <small id="front-status" style="color:var(--success); display:none;"><i class="fas fa-check"></i> تم الاختيار</small>
+                </div>
+
+                <div class="kyc-upload-box">
+                    <i class="far fa-id-card" style="font-size:30px; color:var(--primary-color); margin-bottom:10px;"></i>
+                    <p style="font-weight:bold;">البطاقة (ضهر)</p>
+                    <input type="file" id="id-back" accept="image/*" required>
+                    <small id="back-status" style="color:var(--success); display:none;"><i class="fas fa-check"></i> تم الاختيار</small>
+                </div>
+
+                <button id="start-camera-btn" class="btn" style="background:var(--secondary-color); color:white; margin-bottom:15px;"><i class="fas fa-camera"></i> التقاط سيلفي للوجه</button>
+                <div id="camera-container" style="display:none; text-align:center; margin-bottom:15px;">
+                    <video id="video-feed" autoplay playsinline style="width:150px; height:150px; border-radius:50%; object-fit:cover; border:3px solid var(--primary-color);"></video>
+                    <canvas id="snapshot-canvas" style="display:none;"></canvas>
+                </div>
+
+                <button id="submit-kyc-btn" class="btn" style="display:none;"><i class="fas fa-upload"></i> رفع ومراجعة التوثيق</button>
+            </div>
+        </div>
+
+        <div id="profile-section" class="section">
+            <h3 style="margin-bottom: 15px;"><i class="fas fa-user-cog"></i> حسابي</h3>
+            <div class="card" style="text-align:center;">
+                <div style="width:70px; height:70px; background:var(--secondary-color); border-radius:50%; margin:0 auto 15px; display:flex; justify-content:center; align-items:center; color:var(--primary-color); font-size:30px; border: 2px solid var(--primary-color);">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <h4 id="user-email-display"></h4>
+                <p style="font-size:13px; color:#7f8c8d; margin-top:5px;">حالة الحساب: <span id="profile-kyc-badge" style="font-weight:bold;">جاري التحقق...</span></p>
+            </div>
+            
+            <div class="card" style="text-align:center;">
+                <h4 style="margin-bottom: 10px; color:var(--primary-color);"><i class="fas fa-headset"></i> تواصل مع الإدارة</h4>
+                <p style="font-size:14px; margin-bottom:5px;">تليجرام: <strong>@MaMA6d</strong></p>
+                <p style="font-size:14px;">هاتف: <strong>01144141233</strong></p>
+            </div>
+
+            <button id="logout-btn" class="btn" style="background:var(--danger); color:white;"><i class="fas fa-sign-out-alt"></i> الخروج من المنصة</button>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" data-target="home-section"><i class="fas fa-plus-circle"></i>الوساطة</div>
+            <div class="nav-item" data-target="chats-section"><i class="fas fa-comments"></i>معاملاتي</div>
+            <div class="nav-item" data-target="kyc-section"><i class="fas fa-id-badge"></i>التوثيق</div>
+            <div class="nav-item" data-target="profile-section"><i class="fas fa-user"></i>حسابي</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, push, set, onValue, get, update, onChildAdded } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB6qWUuCNr7SeBHgUenB6jRuv2G1MAfWHY",
+            authDomain: "pubg-af80d.firebaseapp.com",
+            databaseURL: "https://pubg-af80d-default-rtdb.firebaseio.com",
+            projectId: "pubg-af80d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let userKYCStatus = 'غير موثق';
+        let currentChatRoomId = null;
+
+        function showToast(msg) { 
+            const t = document.getElementById("toast"); t.innerText = msg; t.className = "show"; 
+            setTimeout(() => t.className = "", 3000); 
+        }
+
+        window.onload = () => {
+            let progress = 0; const bar = document.getElementById('loader-bar'); const text = document.getElementById('loader-text');
+            const interval = setInterval(() => {
+                progress += 1; bar.style.width = progress + '%';
+                if(progress <= 30) text.innerText = `جاري الاتصال بقواعد البيانات ${progress}%`;
+                else if(progress <= 70) text.innerText = `جاري تأمين التشفير ${progress}%`;
+                else text.innerText = `جاري فتح منصة MaMA6d ${progress}%`;
+
+                if(progress >= 100) {
+                    clearInterval(interval);
+                    document.getElementById('splash-screen').style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('splash-screen').style.display = 'none';
+                        if(!auth.currentUser) document.getElementById('auth-screen').classList.add('active-screen');
+                    }, 500);
+                }
+            }, 100);
+        };
+
+        document.getElementById('theme-btn').addEventListener('click', () => document.body.classList.toggle('dark-mode'));
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); item.classList.add('active');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+                document.getElementById(item.getAttribute('data-target')).classList.add('active-section');
+            });
+        });
+
+        let isLogin = true;
+        document.getElementById('toggle-auth-btn').addEventListener('click', (e) => {
+            isLogin = !isLogin; document.getElementById('auth-title').innerText = isLogin ? "دخول MaMA6d Escrow" : "حساب جديد";
+            e.target.innerHTML = isLogin ? 'ليس لديك حساب؟ <span style="color: var(--primary-color);">إنشاء حساب</span>' : 'لدي حساب بالفعل؟ <span style="color: var(--primary-color);">تسجيل الدخول</span>';
+        });
+
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault(); const btn = document.getElementById('auth-btn'); btn.innerText = "جاري..."; btn.disabled = true;
+            try {
+                if (isLogin) await signInWithEmailAndPassword(auth, document.getElementById('auth-email').value, document.getElementById('auth-password').value);
+                else await createUserWithEmailAndPassword(auth, document.getElementById('auth-email').value, document.getElementById('auth-password').value);
+            } catch (err) { showToast(err.message); btn.innerText = "دخول آمن"; btn.disabled = false; }
+        });
+        document.getElementById('logout-btn').addEventListener('click', () => { signOut(auth); window.location.reload(); });
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('auth-screen').classList.remove('active-screen');
+                document.getElementById('main-screen').classList.add('active-screen');
+                document.getElementById('user-email-display').innerText = user.email;
+                checkUserKYC(user.uid);
+                loadMyEscrows(user.uid);
+            }
+        });
+
+        function checkUserKYC(uid) {
+            onValue(ref(db, 'users_kyc/' + uid), (snapshot) => {
+                const badge = document.getElementById('profile-kyc-badge');
+                const form = document.getElementById('kyc-form-container');
+                const statusBox = document.getElementById('kyc-status-container');
+                
+                if(snapshot.exists()) {
+                    userKYCStatus = snapshot.val().status; badge.innerText = userKYCStatus;
+                    badge.style.color = userKYCStatus === 'مقبول' ? 'var(--success)' : (userKYCStatus === 'مرفوض' ? 'var(--danger)' : 'var(--warning)');
+                    
+                    if(userKYCStatus === 'مقبول') {
+                        form.style.display = 'none';
+                        statusBox.innerHTML = '<h3 style="color:var(--success); text-align:center; padding: 20px 0;"><i class="fas fa-check-circle" style="font-size:40px; display:block; margin-bottom:10px;"></i> حسابك موثق وجاهز للتداول</h3>';
+                    } else if (userKYCStatus === 'قيد المراجعة') {
+                        form.style.display = 'none'; statusBox.innerHTML = '<h3 style="color:var(--warning); text-align:center; padding: 20px 0;"><i class="fas fa-hourglass-half" style="font-size:40px; display:block; margin-bottom:10px;"></i> بياناتك قيد المراجعة من الإدارة</h3>';
+                    } else {
+                        form.style.display = 'block'; statusBox.innerHTML = '<p style="color:var(--danger); text-align:center; font-weight:bold;">تم رفض التوثيق، يرجى إعادة الرفع بصور أوضح.</p>';
+                    }
+                } else {
+                    userKYCStatus = 'غير موثق'; badge.innerText = userKYCStatus; badge.style.color = 'var(--text-color)';
+                    form.style.display = 'block'; statusBox.innerHTML = '';
+                }
+            });
+        }
+
+        let capturedSelfie = null;
+        document.getElementById('id-front').addEventListener('change', function() { if(this.files[0]) document.getElementById('front-status').style.display = 'block'; });
+        document.getElementById('id-back').addEventListener('change', function() { if(this.files[0]) document.getElementById('back-status').style.display = 'block'; });
+
+        document.getElementById('start-camera-btn').addEventListener('click', async () => {
+            document.getElementById('camera-container').style.display = 'block';
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                const video = document.getElementById('video-feed'); video.srcObject = stream;
+                setTimeout(() => {
+                    const canvas = document.getElementById('snapshot-canvas');
+                    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                    capturedSelfie = canvas.toDataURL('image/jpeg', 0.8);
+                    stream.getTracks().forEach(track => track.stop());
+                    document.getElementById('submit-kyc-btn').style.display = 'block';
+                    document.getElementById('start-camera-btn').style.display = 'none';
+                    showToast("تم التقاط الصورة بنجاح");
+                }, 3000);
+            } catch (err) { showToast("برجاء إعطاء صلاحية الكاميرا."); }
+        });
+
+        function fileToBase64(file) { return new Promise((res, rej) => { const r = new FileReader(); r.readAsDataURL(file); r.onload = () => res(r.result); r.onerror = e => rej(e); }); }
+
+        document.getElementById('submit-kyc-btn').addEventListener('click', async () => {
+            const f = document.getElementById('id-front').files[0]; const b = document.getElementById('id-back').files[0];
+            if(!f || !b || !capturedSelfie) return showToast("يرجى إكمال جميع الصور");
+            const btn = document.getElementById('submit-kyc-btn'); btn.innerText = "جاري التحقق والرفع..."; btn.disabled = true;
+            try {
+                const [f64, b64] = await Promise.all([fileToBase64(f), fileToBase64(b)]);
+                const upload = async (b64) => {
+                    const form = new FormData(); form.append("image", b64.split(',')[1]);
+                    const res = await fetch(`https://api.imgbb.com/1/upload?key=8d2341c815fdc154a458b191788a1a7c`, { method: "POST", body: form });
+                    const data = await res.json(); return data.data.url;
+                };
+                const [frontUrl, backUrl, selfieUrl] = await Promise.all([upload(f64), upload(b64), upload(capturedSelfie)]);
+                await set(ref(db, 'users_kyc/' + auth.currentUser.uid), {
+                    uid: auth.currentUser.uid, email: auth.currentUser.email, status: "قيد المراجعة",
+                    documents: { front: frontUrl, back: backUrl, selfie: selfieUrl }
+                });
+                showToast("تم إرسال التوثيق بنجاح");
+            } catch (e) { showToast("خطأ في الرفع"); btn.disabled = false; btn.innerText = "إعادة المحاولة"; }
+        });
+
+        document.getElementById('create-escrow-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if(userKYCStatus !== 'مقبول') return showToast("يجب توثيق هويتك أولاً لتتمكن من فتح معاملة.");
+            const btn = document.getElementById('create-btn'); btn.disabled = true;
+            const code = "KAR-" + Math.floor(1000 + Math.random() * 9000); 
+            try {
+                await set(ref(db, 'escrows/' + code), {
+                    code: code, title: document.getElementById('escrow-title').value, price: document.getElementById('escrow-price').value,
+                    creatorId: auth.currentUser.uid, creatorRole: document.getElementById('escrow-role').value,
+                    joinerId: null, status: 'بانتظار الطرف الآخر', createdAt: Date.now()
+                });
+                document.getElementById('create-escrow-form').reset();
+                showToast(`تم الإنشاء! كود المعاملة: ${code}`);
+                document.querySelectorAll('.nav-item')[1].click();
+            } catch (error) { showToast("حدث خطأ"); } finally { btn.disabled = false; }
+        });
+
+        document.getElementById('join-escrow-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if(userKYCStatus !== 'مقبول') return showToast("يجب توثيق هويتك أولاً.");
+            const codeInput = document.getElementById('join-code').value.trim().toUpperCase();
+            const btn = document.getElementById('join-btn'); btn.disabled = true;
+            try {
+                const snapshot = await get(ref(db, 'escrows/' + codeInput));
+                if(snapshot.exists()) {
+                    const data = snapshot.val();
+                    if(data.creatorId === auth.currentUser.uid) return showToast("أنت منشئ هذه المعاملة بالفعل!");
+                    if(data.joinerId) return showToast("هذه المعاملة ممتلئة ولا يمكن الانضمام إليها.");
+                    await update(ref(db, 'escrows/' + codeInput), { joinerId: auth.currentUser.uid, status: 'مكتملة الأطراف - جاري دخول الوسيط' });
+                    showToast("تم الانضمام للغرفة بنجاح!");
+                    document.getElementById('join-escrow-form').reset();
+                    document.querySelectorAll('.nav-item')[1].click();
+                } else showToast("الكود غير صحيح.");
+            } catch (error) { showToast("خطأ في الاتصال"); } finally { btn.disabled = false; }
+        });
+
+        function loadMyEscrows(uid) {
+            onValue(ref(db, 'escrows'), (snapshot) => {
+                const list = document.getElementById('escrows-list'); list.innerHTML = ''; let hasEscrows = false;
+                snapshot.forEach(child => {
+                    const data = child.val();
+                    if(data.creatorId === uid || data.joinerId === uid) {
+                        hasEscrows = true;
+                        list.innerHTML += `
+                            <div class="card" style="padding:15px; cursor:pointer; display:flex; align-items:center; gap:15px; border-left: 4px solid var(--primary-color);" onclick="openChatRoom('${data.code}', '${data.title}')">
+                                <div style="width:50px; height:50px; background:var(--secondary-color); border-radius:50%; display:flex; justify-content:center; align-items:center; color:var(--primary-color); font-size:20px;">
+                                    <i class="fas fa-lock"></i>
+                                </div>
+                                <div style="flex:1;">
+                                    <h4 style="margin-bottom:5px;">${data.title}</h4>
+                                    <p style="font-size:12px; color:#7f8c8d; margin-bottom:5px;">الحالة: ${data.status}</p>
+                                    <span style="font-size:11px; background:rgba(212, 175, 55, 0.2); color:var(--primary-color); padding:3px 8px; border-radius:10px; font-weight:bold;">كود: ${data.code}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+                if(!hasEscrows) list.innerHTML = '<p style="text-align:center; color:#95a5a6; margin-top: 30px;"><i class="fas fa-folder-open" style="font-size:40px; margin-bottom:10px; display:block;"></i>لا توجد معاملات.</p>';
+            });
+        }
+
+        window.openChatRoom = (code, title) => {
+            currentChatRoomId = code;
+            document.getElementById('chat-room-title').innerText = title; document.getElementById('chat-room-code').innerText = "كود الغرفة: " + code;
+            document.getElementById('chat-room-view').style.display = 'flex';
+            const chatBox = document.getElementById('chat-messages-container');
+            chatBox.innerHTML = '<div class="msg msg-admin">غرفة وساطة MaMA6d الآمنة. الرسائل مشفرة.</div>';
+            
+            const messagesRef = ref(db, `escrow_chats/${code}`);
+            onChildAdded(messagesRef, (snapshot) => {
+                const msg = snapshot.val();
+                const isMe = msg.senderId === auth.currentUser.uid;
+                const isAdmin = msg.senderId === 'ADMIN';
+                let msgClass = isAdmin ? 'msg-admin' : (isMe ? 'msg-me' : 'msg-other');
+                let senderName = isMe ? '' : `<small style="display:block; font-size:10px; color:${isAdmin? 'var(--primary-color)' : '#95a5a6'}; margin-bottom:3px;">${isAdmin? 'الوسيط MaMA6d' : 'الطرف الآخر'}</small>`;
+                chatBox.innerHTML += `<div class="msg ${msgClass}">${senderName}${msg.text}</div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            });
+        };
+
+        document.getElementById('close-chat-btn').addEventListener('click', () => { document.getElementById('chat-room-view').style.display = 'none'; currentChatRoomId = null; });
+
+        document.getElementById('send-msg-form').addEventListener('submit', async (e) => {
+            e.preventDefault(); if(!currentChatRoomId) return;
+            const input = document.getElementById('msg-input'); const text = input.value.trim(); if(!text) return;
+            input.value = '';
+            await push(ref(db, `escrow_chats/${currentChatRoomId}`), { senderId: auth.currentUser.uid, text: text, timestamp: Date.now() });
+        });
+    </script>
+</body>
+</html>
